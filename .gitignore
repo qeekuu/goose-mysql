@@ -1,0 +1,9 @@
+# Zbudowane programy
+/build/
+/login
+/spikes/spike_login
+/spikes/api/api_example
+*.exe
+
+# Certyfikat CA skopiowany z serwera testowego
+ca.pem
