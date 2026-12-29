@@ -61,3 +61,50 @@ fn read_packet(c: Cursor&) -> Packet {
 
     return Packet { seq: number, body: body };
 }
+
+fn put_uint(out: u8[>..]&, value: u64, n: i64) {
+    var rest = value;
+    for _ in 0..n {
+        out.push(rest as! u8);
+        rest >>= 8;
+    }
+}
+
+// Writes nothing and returns false when the text has a 0 inside: the server
+// would take it for the end and read the rest as the next field.
+fn put_cstring(out: u8[>..]&, text: const u8[:]) -> bool {
+    for b in text {
+        if b == 0 { return false; }
+    }
+    out.append(text);
+    out.push(0);
+    return true;
+}
+
+fn put_lenenc(out: u8[>..]&, value: u64) {
+    if value < 0xfb {
+        out.put_uint(value, 1);
+    } else if value <= 0xffff {
+        out.push(0xfc);
+        out.put_uint(value, 2);
+    } else if value <= 0xffffff {
+        out.push(0xfd);
+        out.put_uint(value, 3);
+    } else {
+        out.push(0xfe);
+        out.put_uint(value, 8);
+    }
+}
+
+// The length has 3 bytes, and 0xffffff means that the next packet continues
+// this one, which isn't supported yet.
+let MAX_BODY = 0xfffffe;
+
+// Writes nothing and returns false when the body is too long for one packet.
+fn put_packet(out: u8[>..]&, seq: u64, body: const u8[:]) -> bool {
+    if body.len > MAX_BODY { return false; }
+    out.put_uint(body.len as u64, 3);
+    out.put_uint(seq, 1);
+    out.append(body);
+    return true;
+}
