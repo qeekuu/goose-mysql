@@ -39,3 +39,21 @@ fn read_greeting(c: Cursor&) -> Greeting {
         plugin: plugin,
     };
 }
+
+struct ServerError {
+    code: u64,
+    state: const u8[:],
+    message: const u8[:],
+}
+
+fn read_error(c: Cursor&) -> ServerError {
+    c.read_bytes(1);                // always 0xff
+    let code = c.read_uint(2);
+    let text = c.read_rest();
+
+    // '#' and 5 characters of SQLSTATE, missing before the login
+    if text.len >= 6 && text[0] == '#' {
+        return ServerError { code: code, state: text[1..6], message: text[6..] };
+    }
+    return ServerError { code: code, state: text[..0], message: text };
+}

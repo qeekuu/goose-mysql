@@ -47,3 +47,7 @@ fn read_cstring(c: Cursor&) -> const u8[:] {
     c.bad = true;
     return c.data[..0];
 }
+
+fn read_rest(c: Cursor&) -> const u8[:] {
+    return c.read_bytes(c.data.len - c.pos);
+}
