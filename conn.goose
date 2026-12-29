@@ -57,3 +57,14 @@ fn read_error(c: Cursor&) -> ServerError {
     }
     return ServerError { code: code, state: text[..0], message: text };
 }
+
+enum First { Hello, Error, Unknown }
+
+fn first_packet(body: const u8[:]) -> First {
+    if body.len == 0 { return First.Unknown; }
+    return match body[0] {
+        0x0a => First.Hello,
+        0xff => First.Error,
+        _ => First.Unknown,
+    };
+}
