@@ -7,6 +7,8 @@ import binary;
 
 struct Cursor { data: const u8[:], pos: i64, bad: bool = false }
 
+struct Packet { seq: u64, body: const u8[:] }
+
 fn read_bytes(c: Cursor&, n: i64) -> const u8[:] {
     guard !c.bad && binary::range_ok(c.data, c.pos, n) else {
         c.bad = true;
@@ -50,4 +52,12 @@ fn read_cstring(c: Cursor&) -> const u8[:] {
 
 fn read_rest(c: Cursor&) -> const u8[:] {
     return c.read_bytes(c.data.len - c.pos);
+}
+
+fn read_packet(c: Cursor&) -> Packet {
+    let length = c.read_uint(3);
+    let number = c.read_uint(1);
+    let body = c.read_bytes(length as i64);
+
+    return Packet { seq: number, body: body };
 }
